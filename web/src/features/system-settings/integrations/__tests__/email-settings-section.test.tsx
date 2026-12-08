@@ -147,7 +147,7 @@ describe('email delivery settings', () => {
     await user.type(from, 'mail@example.com')
     await user.type(
       screen.getByRole('textbox', { name: 'Sender name' }),
-      'New API'
+      '天睿海思'
     )
     await user.type(screen.getByLabelText('Resend API key'), 'test-key')
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
@@ -265,7 +265,7 @@ describe('email delivery settings', () => {
       screen.getByRole('textbox', { name: 'Sender email address' })
     ).toHaveValue('notify@example.com')
     expect(screen.getByRole('textbox', { name: 'Sender name' })).toHaveValue(
-      'New API'
+      '天睿海思'
     )
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
     expect(request).not.toHaveBeenCalled()
