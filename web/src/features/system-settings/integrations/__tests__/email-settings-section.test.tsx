@@ -153,7 +153,7 @@ describe('email delivery settings', () => {
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
     await waitFor(() => expect(request).toHaveBeenCalledTimes(3))
     expect(request.mock.calls.map((call) => call[1])).toEqual([
-      { key: 'ResendFrom', value: '"New API" <mail@example.com>' },
+      { key: 'ResendFrom', value: '"天睿海思" <mail@example.com>' },
       { key: 'ResendApiKey', value: 'test-key' },
       { key: 'EmailProvider', value: 'resend' },
     ])
@@ -265,7 +265,7 @@ describe('email delivery settings', () => {
       screen.getByRole('textbox', { name: 'Sender email address' })
     ).toHaveValue('notify@example.com')
     expect(screen.getByRole('textbox', { name: 'Sender name' })).toHaveValue(
-      '天睿海思'
+      'New API'
     )
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
     expect(request).not.toHaveBeenCalled()
