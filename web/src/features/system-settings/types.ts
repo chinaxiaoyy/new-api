@@ -315,6 +315,12 @@ export type BillingSettings = {
   PayMethods: string
   'payment_setting.amount_options': string
   'payment_setting.amount_discount': string
+  'payment_setting.manual_payment_enabled': boolean
+  'payment_setting.payee_name': string
+  'payment_setting.payee_account': string
+  'payment_setting.payee_bank': string
+  'payment_setting.payee_qrcode_url': string
+  'payment_setting.payee_note': string
   'payment_setting.epay_sign_type': string
   'payment_setting.epay_merchant_private_key': string
   'payment_setting.epay_platform_public_key': string

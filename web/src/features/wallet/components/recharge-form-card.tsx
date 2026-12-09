@@ -37,6 +37,7 @@ import {
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
+import { PAYMENT_TYPES } from '../constants'
 import {
   formatCurrency,
   getDiscountLabel,
@@ -81,6 +82,8 @@ interface RechargeFormCardProps {
   waffoMinTopup?: number
   onWaffoMethodSelect?: (method: WaffoPayMethod, index: number) => void
   enableWaffoPancakeTopup?: boolean
+  enableManualTopup?: boolean
+  onManualPaymentSelect?: () => void
 }
 
 export function RechargeFormCard({
@@ -111,6 +114,8 @@ export function RechargeFormCard({
   waffoMinTopup,
   onWaffoMethodSelect,
   enableWaffoPancakeTopup,
+  enableManualTopup,
+  onManualPaymentSelect,
 }: RechargeFormCardProps) {
   const { t } = useTranslation()
   const [localAmount, setLocalAmount] = useState(topupAmount.toString())
@@ -134,7 +139,8 @@ export function RechargeFormCard({
     topupInfo?.enable_online_topup ||
     topupInfo?.enable_stripe_topup ||
     enableWaffoTopup ||
-    enableWaffoPancakeTopup
+    enableWaffoPancakeTopup ||
+    enableManualTopup
   const hasAnyTopup = hasConfigurableTopup || enableCreemTopup
   const hasStandardPaymentMethods =
     Array.isArray(topupInfo?.pay_methods) && topupInfo.pay_methods.length > 0
@@ -394,15 +400,39 @@ export function RechargeFormCard({
                     })}
                   </div>
                 ) : null}
-                {!hasStandardPaymentMethods && !hasWaffoPaymentMethods && (
-                  <Alert>
-                    <AlertDescription>
-                      {t(
-                        'No payment methods available. Please contact administrator.'
-                      )}
-                    </AlertDescription>
-                  </Alert>
+                {enableManualTopup && onManualPaymentSelect && (
+                  <Button
+                    variant='outline'
+                    onClick={onManualPaymentSelect}
+                    disabled={!!paymentLoading}
+                    className='min-h-14 w-full justify-start gap-2 rounded-lg px-3 py-2 text-left'
+                  >
+                    {paymentLoading === PAYMENT_TYPES.MANUAL ? (
+                      <Loader2 className='h-4 w-4 animate-spin' />
+                    ) : (
+                      getPaymentIcon(PAYMENT_TYPES.MANUAL)
+                    )}
+                    <span className='flex min-w-0 flex-col items-start gap-0.5'>
+                      <span className='max-w-full truncate'>
+                        {t('Manual transfer')}
+                      </span>
+                      <span className='text-muted-foreground max-w-full truncate text-[11px] leading-4 font-normal'>
+                        {t('Transfer to the receiving account')}
+                      </span>
+                    </span>
+                  </Button>
                 )}
+                {!hasStandardPaymentMethods &&
+                  !hasWaffoPaymentMethods &&
+                  !enableManualTopup && (
+                    <Alert>
+                      <AlertDescription>
+                        {t(
+                          'No payment methods available. Please contact administrator.'
+                        )}
+                      </AlertDescription>
+                    </Alert>
+                  )}
               </div>
 
               {enableWaffoTopup &&

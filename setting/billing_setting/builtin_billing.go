@@ -32,6 +32,10 @@ var builtinBillingExpr = map[string]string{
 	"deepseek-v4-flash":            deepSeekFlashExpr,
 	"deepseek-v4-flash-vision-exp": deepSeekFlashExpr,
 	"deepseek-v4-pro":              deepSeekPeak + ` ? tier("peak", p * 1.32 + cr * 0.044 + c * 3.96) : tier("off_peak", p * 0.66 + cr * 0.022 + c * 1.98)`,
+	// DeepSeek V3 is retired from the current pricing page; keep its last
+	// published rates so the model does not fall back to the unknown-model
+	// ratio. Source: DeepSeek API pricing, V3 (deepseek-chat) rates.
+	"deepseek-v3": `tier("standard", p * 0.27 + cr * 0.07 + c * 1.1)`,
 	// The Search and Fetch API routing names: $0.75 per 1,000 successful
 	// requests each, the same pricing page. The calls carry no tokens.
 	constant.DeepSeekSearchModel: `tier("request", fixed(0.00075))`,

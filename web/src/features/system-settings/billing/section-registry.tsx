@@ -148,6 +148,13 @@ const BILLING_SECTIONS = [
           PayMethods: settings.PayMethods,
           AmountOptions: settings['payment_setting.amount_options'],
           AmountDiscount: settings['payment_setting.amount_discount'],
+          ManualPaymentEnabled:
+            settings['payment_setting.manual_payment_enabled'] ?? false,
+          PayeeName: settings['payment_setting.payee_name'] ?? '',
+          PayeeAccount: settings['payment_setting.payee_account'] ?? '',
+          PayeeBank: settings['payment_setting.payee_bank'] ?? '',
+          PayeeQrCodeURL: settings['payment_setting.payee_qrcode_url'] ?? '',
+          PayeeNote: settings['payment_setting.payee_note'] ?? '',
           StripeApiSecret: settings.StripeApiSecret,
           StripeWebhookSecret: settings.StripeWebhookSecret,
           StripePriceId: settings.StripePriceId,

@@ -98,12 +98,27 @@ func GetTopUpInfo(c *gin.Context) {
 		}
 	}
 
+	manualSetting := operation_setting.GetPaymentSetting()
+	manualEnabled := complianceConfirmed && manualSetting.ManualPaymentConfigured()
+	var manualPayment any
+	if manualEnabled {
+		manualPayment = gin.H{
+			"payee_name":       strings.TrimSpace(manualSetting.PayeeName),
+			"payee_account":    strings.TrimSpace(manualSetting.PayeeAccount),
+			"payee_bank":       strings.TrimSpace(manualSetting.PayeeBank),
+			"payee_qrcode_url": strings.TrimSpace(manualSetting.PayeeQrCodeURL),
+			"payee_note":       strings.TrimSpace(manualSetting.PayeeNote),
+		}
+	}
+
 	data := gin.H{
 		"enable_online_topup":              isEpayTopUpEnabled(),
 		"enable_stripe_topup":              isStripeTopUpEnabled(),
 		"enable_creem_topup":               isCreemTopUpEnabled(),
 		"enable_waffo_topup":               enableWaffo,
 		"enable_waffo_pancake_topup":       enableWaffoPancake,
+		"enable_manual_topup":              manualEnabled,
+		"manual_payment":                   manualPayment,
 		"enable_redemption":                complianceConfirmed,
 		"payment_compliance_confirmed":     complianceConfirmed,
 		"payment_compliance_terms_version": operation_setting.CurrentComplianceTermsVersion,
@@ -301,6 +316,89 @@ func rejectInvalidTopUpQuota(c *gin.Context, userId int, amount int64) bool {
 		return true
 	}
 	return false
+}
+
+type ManualPayRequest struct {
+	Amount int64 `json:"amount"`
+}
+
+// RequestManualPay creates a pending order for an offline transfer. The
+// customer pays the configured receiving account, and an administrator later
+// completes the order from the billing history.
+func RequestManualPay(c *gin.Context) {
+	paymentSetting := operation_setting.GetPaymentSetting()
+	if !operation_setting.IsPaymentComplianceConfirmed() {
+		paymentError(c, common.NewMessage("Payment features are disabled until the administrator confirms compliance terms"))
+		return
+	}
+	if !paymentSetting.ManualPaymentConfigured() {
+		paymentError(c, common.NewMessage("Manual payment is not configured"))
+		return
+	}
+
+	var req ManualPayRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		paymentError(c, common.NewMessage("Invalid parameters"))
+		return
+	}
+	if req.Amount < getMinTopup() {
+		paymentError(c, common.NewMessage("Top-up amount cannot be less than {{min}}", map[string]any{"min": getMinTopup()}))
+		return
+	}
+	id := c.GetInt("id")
+	if rejectInvalidTopUpQuota(c, id, req.Amount) {
+		return
+	}
+
+	group, err := model.GetUserGroup(id, true)
+	if err != nil {
+		paymentError(c, common.NewMessage("Failed to get the user group"))
+		return
+	}
+	payMoney := getPayMoney(req.Amount, group)
+	if payMoney < 0.01 {
+		paymentError(c, common.NewMessage("Payment amount is too low"))
+		return
+	}
+
+	amount := req.Amount
+	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+		dAmount := decimal.NewFromInt(amount)
+		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+		amount = dAmount.Div(dQuotaPerUnit).IntPart()
+	}
+
+	if existing := model.GetPendingManualTopUp(id, amount); existing != nil {
+		common.ApiSuccess(c, gin.H{
+			"trade_no": existing.TradeNo,
+			"amount":   existing.Amount,
+			"money":    existing.Money,
+		})
+		return
+	}
+
+	tradeNo := fmt.Sprintf("MAN%dNO%s%s", id, common.GetRandomString(6), strconv.FormatInt(time.Now().Unix(), 10))
+	topUp := &model.TopUp{
+		UserId:          id,
+		Amount:          amount,
+		Money:           payMoney,
+		TradeNo:         tradeNo,
+		PaymentMethod:   model.PaymentMethodManual,
+		PaymentProvider: model.PaymentProviderManual,
+		CreateTime:      time.Now().Unix(),
+		Status:          common.TopUpStatusPending,
+	}
+	if err := topUp.Insert(); err != nil {
+		logger.LogError(c.Request.Context(), common.LogText("Manual top-up order creation failed user_id=%d trade_no=%s amount=%d error=%q", id, tradeNo, amount, err.Error()))
+		paymentError(c, common.NewMessage("Failed to create order"))
+		return
+	}
+	logger.LogInfo(c.Request.Context(), common.LogText("Manual top-up order created user_id=%d trade_no=%s amount=%d money=%.2f", id, tradeNo, amount, payMoney))
+	common.ApiSuccess(c, gin.H{
+		"trade_no": tradeNo,
+		"amount":   amount,
+		"money":    payMoney,
+	})
 }
 
 func RequestEpay(c *gin.Context) {

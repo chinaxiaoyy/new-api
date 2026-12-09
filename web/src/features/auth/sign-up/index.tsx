@@ -28,6 +28,32 @@ import { SignUpForm } from './components/sign-up-form'
 export function SignUp() {
   const { t } = useTranslation()
   const { status } = useStatus()
+  const registrationDisabled = status?.register_enabled === false
+
+  if (registrationDisabled) {
+    return (
+      <AuthLayout>
+        <div className='w-full space-y-4'>
+          <div className='space-y-2'>
+            <h2 className='text-center text-2xl font-semibold tracking-tight sm:text-left'>
+              {t('Registration is closed')}
+            </h2>
+            <p className='text-muted-foreground text-left text-sm sm:text-base'>
+              {t(
+                'New account registration is disabled. Please sign in if you already have an account, or contact the administrator to request access.'
+              )}
+            </p>
+          </div>
+          <Link
+            to='/sign-in'
+            className='hover:text-primary inline-flex text-sm font-medium underline underline-offset-4'
+          >
+            {t('Back to sign in')}
+          </Link>
+        </div>
+      </AuthLayout>
+    )
+  }
 
   return (
     <AuthLayout>

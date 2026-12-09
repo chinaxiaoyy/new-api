@@ -27,6 +27,7 @@ import { getSelf } from '@/lib/api'
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
+import { ManualPaymentDialog } from './components/dialogs/manual-payment-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
 import { RechargeFormCard } from './components/recharge-form-card'
@@ -41,6 +42,7 @@ import {
   useCreemPayment,
   useWaffoPayment,
   useWaffoPancakePayment,
+  useManualPayment,
 } from './hooks'
 import {
   getDefaultPaymentType,
@@ -53,6 +55,7 @@ import type {
   PresetAmount,
   CreemProduct,
   WaffoPayMethod,
+  ManualPaymentOrder,
 } from './types'
 
 interface WalletProps {
@@ -78,6 +81,10 @@ export function Wallet(props: WalletProps) {
   const [creemDialogOpen, setCreemDialogOpen] = useState(false)
   const [selectedCreemProduct, setSelectedCreemProduct] =
     useState<CreemProduct | null>(null)
+  const [manualDialogOpen, setManualDialogOpen] = useState(false)
+  const [manualOrder, setManualOrder] = useState<ManualPaymentOrder | null>(
+    null
+  )
   const [showSubscriptionPanel, setShowSubscriptionPanel] = useState(true)
 
   const { status } = useStatus()
@@ -108,6 +115,7 @@ export function Wallet(props: WalletProps) {
   const { processing: waffoProcessing, processWaffoPayment } = useWaffoPayment()
   const { processing: pancakeProcessing, processWaffoPancakePayment } =
     useWaffoPancakePayment()
+  const { createManualPayment } = useManualPayment()
 
   // Fetch and refresh user data
   const fetchUser = useCallback(async () => {
@@ -270,6 +278,24 @@ export function Wallet(props: WalletProps) {
     }
   }
 
+  const handleManualPaymentSelect = async () => {
+    setSelectedPaymentMethod({
+      name: t('Manual transfer'),
+      type: PAYMENT_TYPES.MANUAL,
+    })
+    setSelectedWaffoMethodIndex(null)
+    setPaymentLoading(PAYMENT_TYPES.MANUAL)
+    try {
+      const order = await createManualPayment(topupAmount)
+      if (order) {
+        setManualOrder(order)
+        setManualDialogOpen(true)
+      }
+    } finally {
+      setPaymentLoading(null)
+    }
+  }
+
   // Get discount rate for current topup amount
   const getDiscountRate = useCallback(() => {
     return topupInfo?.discount?.[topupAmount] || DEFAULT_DISCOUNT_RATE
@@ -328,6 +354,8 @@ export function Wallet(props: WalletProps) {
                   enableWaffoPancakeTopup={
                     topupInfo?.enable_waffo_pancake_topup
                   }
+                  enableManualTopup={topupInfo?.enable_manual_topup}
+                  onManualPaymentSelect={handleManualPaymentSelect}
                 />
               </div>
 
@@ -384,6 +412,13 @@ export function Wallet(props: WalletProps) {
         onConfirm={handleCreemConfirm}
         product={selectedCreemProduct}
         processing={creemProcessing}
+      />
+
+      <ManualPaymentDialog
+        open={manualDialogOpen}
+        onOpenChange={setManualDialogOpen}
+        order={manualOrder}
+        payee={topupInfo?.manual_payment ?? null}
       />
     </>
   )

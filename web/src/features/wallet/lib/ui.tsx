@@ -126,6 +126,13 @@ export function getPaymentIcon(
           style={{ color: PAYMENT_ICON_COLORS[PAYMENT_TYPES.CREEM] }}
         />
       )
+    case PAYMENT_TYPES.MANUAL:
+      return (
+        <Landmark
+          className={className}
+          style={{ color: PAYMENT_ICON_COLORS[PAYMENT_TYPES.MANUAL] }}
+        />
+      )
     case PAYMENT_TYPES.WAFFO:
       return (
         <CreditCard

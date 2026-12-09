@@ -190,6 +190,8 @@ func TestDeepSeekBuiltinBilling(t *testing.T) {
 		"deepseek-v4-flash-vision-exp": {"off_peak": 228, "peak": 456},
 		// pro: 1000*0.66 + 2000*0.022 + 500*1.98 = $0.001694 off-peak.
 		"deepseek-v4-pro": {"off_peak": 847, "peak": 1694},
+		// v3: 1000*0.27 + 2000*0.07 + 500*1.1 = $0.00096.
+		"deepseek-v3": {"standard": 480},
 	} {
 		t.Run(model, func(t *testing.T) {
 			assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(model))

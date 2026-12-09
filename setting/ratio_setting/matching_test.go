@@ -27,6 +27,12 @@ func TestRoutingMatchModelNameStripsThenWildcards(t *testing.T) {
 	assert.Equal(t, "gemini-2.5-flash", RoutingMatchModelName("gemini-2.5-flash-thinking-8192"))
 }
 
+func TestCompletionRatioIncludesCalibratedModelFamilies(t *testing.T) {
+	assert.Equal(t, 4.0, ResolveCompletionRatio("gpt-4.1", nil).Ratio)
+	assert.InDelta(t, 1.1/0.27, ResolveCompletionRatio("deepseek-chat", nil).Ratio, 1e-9)
+	assert.InDelta(t, 2.19/0.55, ResolveCompletionRatio("deepseek-reasoner", nil).Ratio, 1e-9)
+}
+
 func TestRoutingMatchModelNamePreservesExemptAtName(t *testing.T) {
 	settings := model_setting.GetGlobalSettings()
 	original := append([]string(nil), settings.ThinkingModelBlacklist...)

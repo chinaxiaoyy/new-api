@@ -118,6 +118,16 @@ const paymentSchema = z.object({
   EpayPlatformPublicKey: z.string(),
   Price: z.coerce.number().min(0),
   MinTopUp: z.coerce.number().min(0),
+  ManualPaymentEnabled: z.boolean(),
+  PayeeName: z.string(),
+  PayeeAccount: z.string(),
+  PayeeBank: z.string(),
+  PayeeQrCodeURL: z.string().refine((value) => {
+    const trimmed = value.trim()
+    if (!trimmed) return true
+    return /^https?:\/\//.test(trimmed)
+  }, 'Enter a valid image URL starting with http:// or https://'),
+  PayeeNote: z.string(),
   CustomCallbackAddress: z
     .string()
     .refine(
@@ -440,6 +450,12 @@ export function PaymentSettingsSection({
       EpayPlatformPublicKey: values.EpayPlatformPublicKey.trim(),
       Price: values.Price,
       MinTopUp: values.MinTopUp,
+      ManualPaymentEnabled: values.ManualPaymentEnabled,
+      PayeeName: values.PayeeName.trim(),
+      PayeeAccount: values.PayeeAccount.trim(),
+      PayeeBank: values.PayeeBank.trim(),
+      PayeeQrCodeURL: values.PayeeQrCodeURL.trim(),
+      PayeeNote: values.PayeeNote.trim(),
       CustomCallbackAddress: removeTrailingSlash(values.CustomCallbackAddress),
       PayMethods: values.PayMethods.trim(),
       AmountOptions: values.AmountOptions.trim(),
@@ -485,6 +501,12 @@ export function PaymentSettingsSection({
       EpayPlatformPublicKey: initialRef.current.EpayPlatformPublicKey.trim(),
       Price: initialRef.current.Price,
       MinTopUp: initialRef.current.MinTopUp,
+      ManualPaymentEnabled: initialRef.current.ManualPaymentEnabled,
+      PayeeName: initialRef.current.PayeeName.trim(),
+      PayeeAccount: initialRef.current.PayeeAccount.trim(),
+      PayeeBank: initialRef.current.PayeeBank.trim(),
+      PayeeQrCodeURL: initialRef.current.PayeeQrCodeURL.trim(),
+      PayeeNote: initialRef.current.PayeeNote.trim(),
       CustomCallbackAddress: removeTrailingSlash(
         initialRef.current.CustomCallbackAddress
       ),
@@ -571,6 +593,48 @@ export function PaymentSettingsSection({
 
     if (sanitized.MinTopUp !== initial.MinTopUp) {
       updates.push({ key: 'MinTopUp', value: sanitized.MinTopUp })
+    }
+
+    if (sanitized.ManualPaymentEnabled !== initial.ManualPaymentEnabled) {
+      updates.push({
+        key: 'payment_setting.manual_payment_enabled',
+        value: sanitized.ManualPaymentEnabled,
+      })
+    }
+
+    if (sanitized.PayeeName !== initial.PayeeName) {
+      updates.push({
+        key: 'payment_setting.payee_name',
+        value: sanitized.PayeeName,
+      })
+    }
+
+    if (sanitized.PayeeAccount !== initial.PayeeAccount) {
+      updates.push({
+        key: 'payment_setting.payee_account',
+        value: sanitized.PayeeAccount,
+      })
+    }
+
+    if (sanitized.PayeeBank !== initial.PayeeBank) {
+      updates.push({
+        key: 'payment_setting.payee_bank',
+        value: sanitized.PayeeBank,
+      })
+    }
+
+    if (sanitized.PayeeQrCodeURL !== initial.PayeeQrCodeURL) {
+      updates.push({
+        key: 'payment_setting.payee_qrcode_url',
+        value: sanitized.PayeeQrCodeURL,
+      })
+    }
+
+    if (sanitized.PayeeNote !== initial.PayeeNote) {
+      updates.push({
+        key: 'payment_setting.payee_note',
+        value: sanitized.PayeeNote,
+      })
     }
 
     if (sanitized.CustomCallbackAddress !== initial.CustomCallbackAddress) {
@@ -925,8 +989,9 @@ export function PaymentSettingsSection({
           />
           <Tabs defaultValue='general' className='min-w-0'>
             <div className='overflow-x-auto pb-1'>
-              <TabsList className='grid min-w-[44rem] grid-cols-6'>
+              <TabsList className='grid min-w-[52rem] grid-cols-7'>
                 <TabsTrigger value='general'>{t('General')}</TabsTrigger>
+                <TabsTrigger value='manual'>{t('Manual transfer')}</TabsTrigger>
                 <TabsTrigger value='epay'>Epay</TabsTrigger>
                 <TabsTrigger value='stripe'>{t('Stripe')}</TabsTrigger>
                 <TabsTrigger value='creem'>Creem</TabsTrigger>
@@ -1179,6 +1244,137 @@ export function PaymentSettingsSection({
                     )}
                   />
                 </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value='manual' className={paymentTabContentClassName}>
+              <div className='space-y-4'>
+                <div>
+                  <h3 className='text-lg font-medium'>
+                    {t('Manual transfer')}
+                  </h3>
+                  <p className='text-muted-foreground text-sm'>
+                    {t(
+                      'Configure the receiving account shown to customers who transfer offline. Orders stay pending until an administrator completes them from the order history.'
+                    )}
+                  </p>
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name='ManualPaymentEnabled'
+                  render={({ field }) => (
+                    <SettingsSwitchItem>
+                      <SettingsSwitchContent>
+                        <FormLabel>{t('Enable manual transfer')}</FormLabel>
+                        <FormDescription>
+                          {t(
+                            'Show the manual transfer method on the wallet page'
+                          )}
+                        </FormDescription>
+                      </SettingsSwitchContent>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </SettingsSwitchItem>
+                  )}
+                />
+
+                <div className='grid gap-6 md:grid-cols-2'>
+                  <FormField
+                    control={form.control}
+                    name='PayeeName'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Payee name')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder={t('Receiving account name')}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name='PayeeAccount'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Payee account')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder={t('Bank card or payment account')}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name='PayeeBank'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Payee bank')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder={t('Bank name and branch')}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name='PayeeQrCodeURL'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Payment QR code URL')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder='https://example.com/qrcode.png'
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t('Optional image shown with the payment details')}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name='PayeeNote'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Payment note')}</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          rows={3}
+                          placeholder={t(
+                            'Contact information or transfer instructions'
+                          )}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
             </TabsContent>
 

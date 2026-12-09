@@ -117,11 +117,40 @@ export interface WaffoPayMethod {
 }
 
 /**
+ * Manual transfer receiving account details.
+ */
+export interface ManualPaymentInfo {
+  /** Name of the receiving account */
+  payee_name: string
+  /** Receiving account number */
+  payee_account: string
+  /** Receiving bank */
+  payee_bank?: string
+  /** Optional QR code image URL */
+  payee_qrcode_url?: string
+  /** Optional instructions for the payer */
+  payee_note?: string
+}
+
+/**
+ * Pending manual transfer order created for the customer.
+ */
+export interface ManualPaymentOrder {
+  trade_no: string
+  amount: number
+  money: number
+}
+
+/**
  * Topup configuration information
  */
 export interface TopupInfo {
   /** Whether online topup is enabled */
   enable_online_topup: boolean
+  /** Whether manual transfer is enabled */
+  enable_manual_topup?: boolean
+  /** Manual transfer receiving account details */
+  manual_payment?: ManualPaymentInfo | null
   /** Whether Stripe topup is enabled */
   enable_stripe_topup: boolean
   /** Available payment methods */

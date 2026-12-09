@@ -12,6 +12,16 @@ type PaymentSetting struct {
 	AmountOptions  []int           `json:"amount_options"`
 	AmountDiscount map[int]float64 `json:"amount_discount"` // 充值金额对应的折扣，例如 100 元 0.9 表示 100 元充值享受 9 折优惠
 
+	// Manual transfer uses the administrator's receiving account instead of a
+	// third-party gateway. Orders stay pending until an administrator completes
+	// them from the billing history.
+	ManualPaymentEnabled bool   `json:"manual_payment_enabled"`
+	PayeeName            string `json:"payee_name"`
+	PayeeAccount         string `json:"payee_account"`
+	PayeeBank            string `json:"payee_bank"`
+	PayeeQrCodeURL       string `json:"payee_qrcode_url"`
+	PayeeNote            string `json:"payee_note"`
+
 	ComplianceConfirmed    bool   `json:"compliance_confirmed"`
 	ComplianceTermsVersion string `json:"compliance_terms_version"`
 	ComplianceConfirmedAt  int64  `json:"compliance_confirmed_at"`
@@ -50,6 +60,16 @@ func init() {
 
 func GetPaymentSetting() *PaymentSetting {
 	return &paymentSetting
+}
+
+// ManualPaymentConfigured reports whether the manual transfer method has
+// enough payee details for customers to complete a transfer.
+func (s *PaymentSetting) ManualPaymentConfigured() bool {
+	if s == nil || !s.ManualPaymentEnabled {
+		return false
+	}
+	return strings.TrimSpace(s.PayeeName) != "" &&
+		strings.TrimSpace(s.PayeeAccount) != ""
 }
 
 func IsPaymentComplianceConfirmed() bool {

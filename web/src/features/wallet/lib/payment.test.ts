@@ -21,6 +21,8 @@ import { describe, expect, test } from 'vitest'
 import { PAYMENT_TYPES } from '../constants'
 import {
   dispatchSelectedPayment,
+  getDefaultPaymentType,
+  getMinTopupAmount,
   isStripePayment,
   isWaffoPayment,
   isWaffoPancakePayment,
@@ -33,6 +35,24 @@ describe('payment type classification', () => {
     expect(isWaffoPancakePayment(PAYMENT_TYPES.WAFFO_PANCAKE)).toBe(true)
     expect(isWaffoPancakePayment(PAYMENT_TYPES.WAFFO)).toBe(false)
     expect(isStripePayment(PAYMENT_TYPES.STRIPE)).toBe(true)
+  })
+})
+
+describe('manual transfer defaults', () => {
+  test('selects manual transfer when no online gateway is enabled', () => {
+    const topupInfo = {
+      enable_online_topup: false,
+      enable_stripe_topup: false,
+      enable_manual_topup: true,
+      pay_methods: [],
+      min_topup: 5,
+      stripe_min_topup: 1,
+      amount_options: [],
+      discount: {},
+    }
+
+    expect(getDefaultPaymentType(topupInfo)).toBe(PAYMENT_TYPES.MANUAL)
+    expect(getMinTopupAmount(topupInfo)).toBe(5)
   })
 })
 

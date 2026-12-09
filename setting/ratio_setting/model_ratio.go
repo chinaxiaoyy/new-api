@@ -497,6 +497,10 @@ func getHardcodedCompletionModelRatio(name string) (float64, bool) {
 			}
 			return 4, false
 		}
+		// GPT-4.1 output is 4x the input price.
+		if strings.HasPrefix(name, "gpt-4.1") {
+			return 4, true
+		}
 		// gpt-5 匹配
 		if strings.HasPrefix(name, "gpt-5") {
 			if !strings.Contains(name, ".") {
@@ -596,6 +600,14 @@ func getHardcodedCompletionModelRatio(name string) (float64, bool) {
 		return 2, true
 	} else if strings.HasPrefix(name, "ERNIE-Functions") {
 		return 2, true
+	}
+	// DeepSeek legacy aliases: V3 output was $1.10 against $0.27 input and
+	// Reasoner output $2.19 against $0.55 input.
+	if strings.HasPrefix(name, "deepseek-chat") || strings.HasPrefix(name, "deepseek-coder") {
+		return 1.1 / 0.27, true
+	}
+	if strings.HasPrefix(name, "deepseek-reasoner") {
+		return 2.19 / 0.55, true
 	}
 	switch name {
 	case "llama2-70b-4096":

@@ -30,6 +30,7 @@ const (
 	PaymentMethodCreem        = "creem"
 	PaymentMethodWaffo        = "waffo"
 	PaymentMethodWaffoPancake = "waffo_pancake"
+	PaymentMethodManual       = "manual"
 	PaymentMethodBalance      = "balance"
 )
 
@@ -39,6 +40,7 @@ const (
 	PaymentProviderCreem        = "creem"
 	PaymentProviderWaffo        = "waffo"
 	PaymentProviderWaffoPancake = "waffo_pancake"
+	PaymentProviderManual       = "manual"
 	PaymentProviderBalance      = "balance"
 )
 
@@ -141,6 +143,24 @@ func GetTopUpByTradeNo(tradeNo string) *TopUp {
 		return nil
 	}
 	return topUp
+}
+
+// GetPendingManualTopUp returns the user's open manual order for the same
+// amount so repeated clicks reuse one transfer instead of multiplying pending
+// orders.
+func GetPendingManualTopUp(userId int, amount int64) *TopUp {
+	var topUp TopUp
+	err := DB.Where(
+		"user_id = ? AND payment_provider = ? AND amount = ? AND status = ?",
+		userId,
+		PaymentProviderManual,
+		amount,
+		common.TopUpStatusPending,
+	).Order("id DESC").First(&topUp).Error
+	if err != nil {
+		return nil
+	}
+	return &topUp
 }
 
 func UpdatePendingTopUpStatus(tradeNo string, expectedPaymentProvider string, targetStatus string) error {

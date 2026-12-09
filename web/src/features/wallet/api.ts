@@ -39,6 +39,7 @@ import type {
   WaffoPaymentResponse,
   WaffoPancakePaymentRequest,
   WaffoPancakePaymentResponse,
+  ManualPaymentOrder,
 } from './types'
 
 // ============================================================================
@@ -119,6 +120,18 @@ export async function requestPayment(
     ...res.data,
     url: res.data.url || (res as unknown as { url?: string }).url,
   }
+}
+
+/**
+ * Create a pending order for an offline manual transfer.
+ */
+export async function requestManualPayment(
+  request: AmountRequest
+): Promise<ApiResponse<ManualPaymentOrder>> {
+  const res = await api.post('/api/user/topup/manual', request, {
+    skipBusinessError: true,
+  } as Record<string, unknown>)
+  return res.data
 }
 
 /**
